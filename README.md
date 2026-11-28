@@ -19,8 +19,11 @@ uv run main.py
 ```
 
 - Keys live in `.env` (git-ignored): `DEEPSEEK_API_KEY` for the model and `OPENAI_API_KEY` for traces only.
-- **Web version:** `uv run app.py`, then open http://127.0.0.1:7860. Same pipeline, with
-  a question box and live progress (`app.py`). `main.py` stays as the terminal version.
+- **Web version:** `uv run app.py`, then open http://127.0.0.1:7860. Two clicks: **Next**
+  shows clarifying questions, **Research** runs the manager agent with your answers.
+- `main.py` is the terminal version of the manager: it asks its questions with `input()`.
+- The sections below describe the **first version** (code-driven pipeline). The
+  **challenge version** (manager agent) is described in "Challenge" further down.
 - To see what happened, open **platform.openai.com/traces** and find the run by its trace name, e.g. "Deep Research - step 4".
 
 ---
@@ -85,7 +88,9 @@ Question: *"Why was Microsoft down for 12 hours this week?"*
 | `search_agent.py` | Search agent, the only agent with a tool |
 | `writer_agent.py` | Writer agent |
 | `main.py` | The orchestrator: runs the steps in order and passes data between them |
-| `app.py` | Gradio web page: the same pipeline, `yield`-ing progress updates to the page |
+| `app.py` | Gradio web page: clarify questions (click 1), then the web manager streaming its progress (click 2) |
+| `clarify_agent.py` | Writes 3 clarifying questions for the research question (JSON) |
+| `manager_agent.py` | Manager agent (terminal) + `web_manager_agent` (web copy without the asking tools) |
 | `requirements.txt` | Pinned packages for Render (`uv export --no-hashes --format requirements-txt > requirements.txt`) |
 
 ---
@@ -119,6 +124,35 @@ Question: *"Why was Microsoft down for 12 hours this week?"*
 
 ---
 
+## Challenge: clarifying questions + the manager as an agent
+
+Ed's end-of-Day-4 challenge: (1) ask 3 clarifying questions, (2) tune the searches with
+the answers, (3) make the manager an agent with agents-as-tools and a handoff.
+
+```
+question ─► Manager agent (the LLM decides the order)
+              ├─ tool  clarifying_questions  ─► 3 questions        (terminal only)
+              ├─ tool  ask_user × 3          ─► my typed answers   (terminal only)
+              ├─ tool  plan_searches         ─► JSON plan, tuned by the answers
+              ├─ tool  search_web × 3        ─► 3 summaries (one turn = run together)
+              └─ handoff ─► Writer Agent     ─► report = final_output
+```
+
+- **Tool vs handoff:** a tool's answer comes back to the manager. A handoff gives control
+  to the writer, and the writer receives the **whole conversation** (plan + all summaries),
+  so nobody builds `writer_input` by hand anymore.
+- **A tool can be a human:** `ask_user` is a `@function_tool` that calls `input()`. The
+  run pauses until I type, and my answer goes back to the manager as the tool result.
+- **Instructions and tool descriptions are the only steering.** The first version
+  ignored the clarify tools because the instructions still said "you will be given the
+  answers". The model only uses a tool when told about it.
+- **Why the web version is two clicks:** a web run can't pause for `input()`. So
+  `app.py` runs the clarifier on click 1, shows the questions as answer boxes, and on
+  click 2 runs `web_manager_agent` (a `clone` without the asking tools) with the answers.
+  `Runner.run_streamed` turns its tool calls and handoff into live progress lines.
+
+---
+
 ## Where I left off (Nov 2026)
 
 - [x] Step 1: hello agent on DeepSeek
@@ -127,6 +161,6 @@ Question: *"Why was Microsoft down for 12 hours this week?"*
 - [x] Step 4: parallel searches with `asyncio.gather`
 - [x] Step 5: writer agent turns the summaries into `report.md` (full pipeline works)
 - [x] Gradio UI (`app.py`) + Render setup
-- [ ] Experiment: let an **agent** be the orchestrator (a manager agent with planner/search/writer as tools via `as_tool`) and compare its trace with this version
-- [ ] Experiment: stream the writer's output (`Runner.run_streamed`)
+- [x] Challenge: clarifying questions + manager agent (tools + handoff), terminal and web
+- [x] Streaming: the web page streams the manager's progress (`Runner.run_streamed`)
 - [ ] Experiment: swap the model (Groq / OpenAI) and see what breaks

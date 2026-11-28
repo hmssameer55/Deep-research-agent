@@ -44,3 +44,22 @@ manager_agent = Agent(
     tools=[planner_tool, search_tool, ask_user, clarifier_tool],
     handoffs=[writer_agent]
 )
+
+# Web version of the manager. A web run can't pause for input() like the terminal can,
+# so the web page asks the clarifying questions FIRST and passes the answers in.
+# This copy (clone) skips the clarify + ask_user steps and has only the plan/search tools.
+web_manager_agent = manager_agent.clone(
+    name="web manager agent",
+    instructions=(
+        "You are a research manager. You coordinate a team; you don't search or write yourself.\n"
+        "You will be given the user's research question and their answers to clarifying questions.\n"
+        "Follow these steps in order:\n"
+        "1. Call the plan_searches tool with the question and the user's answers. "
+        "It returns a JSON plan with a list of searches.\n"
+        "2. Call the search_web tool once for EVERY search in the plan, passing that search's query. "
+        "Call them all together in one turn if you can.\n"
+        "3. When all searches are done, hand off to the Writer Agent to write the final report.\n"
+        "Never write the report yourself. Always hand off to the Writer Agent at the end."
+    ),
+    tools=[planner_tool, search_tool],
+)
