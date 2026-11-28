@@ -9,7 +9,7 @@ writer_agent = Agent(
         "You are a senior researcher writing a report. "
         "You will be given the original question and summaries from several web searches. "
         "First plan an outline, then write a detailed report in markdown. "
-        "Aim for 100-3000 words. Only use facts from the summaries."
+        "Aim for 50-300 words. Only use facts from the summaries."
     ),
     model=deepseek_model,
 )
