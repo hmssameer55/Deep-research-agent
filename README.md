@@ -4,6 +4,9 @@ A small practice project from Week 2 of the Agentic AI course (OpenAI Agents SDK
 You ask one question, three agents research it on the web, and you get back a written report.
 Built step by step to learn how runs, tools and orchestration work.
 
+**Live:** https://deep-research-agent-y6ob.onrender.com (free tier: the first load after
+15 idle minutes takes 30-60 seconds to wake up)
+
 The course's reference version is in
 `agentic-ai-course-notes/agents/2_openai/deep_research`. Look there if you get stuck.
 
