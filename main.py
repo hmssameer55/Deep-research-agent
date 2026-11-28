@@ -3,6 +3,8 @@ from agents import Runner, trace
 from planner_agent import planner_agent, WebSearchPlan
 from search_agent import search_agent
 from writer_agent import writer_agent
+from clarify_agent import clarify_agent, ClarifyingQuestions
+import json
 
 
 # The orchestrator: runs plan -> search -> write in order
@@ -14,25 +16,39 @@ async def main():
     # Group every agent run below into one trace on platform.openai.com/traces
     with trace("Deep Research - step 5"):
 
-        # 1. Plan: ask the planner which searches to run
+         # * 0 Ask for clarify for better output before running search
+        clarity_result = await Runner.run(clarify_agent, question)
+        final_clarity = ClarifyingQuestions.model_validate_json(clarity_result.final_output)
+        # print(final_clarity)
+        # return
+
+        # * 0.5 prepare to ask quetsion from the user
+        clarifications = []
+        for q in final_clarity.questions:
+            print(q)
+            answer = input("> ")
+            clarifications.append({"question": q, "answer": answer})
+        
+        # * 1. Plan: ask the planner which searches to run
         print("Planning searches...")
-        plan_result = await Runner.run(planner_agent, question)
+        planner_input = f"Question: {question}\n\n Clarifications:\n{json.dumps(clarifications)}"
+        plan_result = await Runner.run(planner_agent, planner_input)
         final_plan = WebSearchPlan.model_validate_json(plan_result.final_output)
 
-        # 2. Prepare one search run for each planned query (nothing runs yet)
+        # * 2. Prepare one search run for each planned query (nothing runs yet)
         tasks = []
         for item in final_plan.searches:
             task = Runner.run(search_agent, item.query)
             tasks.append(task)
 
         # 3. Run all the searches at the same time and wait for them all
-        print("Searching...")
+        print("Searching...", item.query)
         results = await asyncio.gather(*tasks)
 
-        # for result in results:
+        # * for result in results:
         #     print(result.final_output)
 
-        # 4. Put the question and all summaries into one message for the writer
+        # * 4. Put the question and all summaries into one message for the writer
         writer_input = f"Question: {question}\n\nSearch summaries:\n"
         for result in results:
             writer_input = writer_input + "\n" + result.final_output + "\n"

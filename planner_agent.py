@@ -26,6 +26,7 @@ planner_agent = Agent(
     instructions=(
         f"You are a research planner. Given a question, come up with {NO_OF_SEARCHES} "
         "web searches that together would answer it best.\n"
+        "If the user answered clarifying questions, use their answers to make the searches specific.\n"
         f"Respond ONLY with JSON matching this schema, no markdown fences, no extra text:\n{schema}"
     ),
     model=deepseek_model,
