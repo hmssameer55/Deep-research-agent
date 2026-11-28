@@ -10,3 +10,10 @@ def web_search(query: str) -> str:
     results = DDGS().text(query, max_results=5)
     # Turn the results into one text block - this is what the LLM gets back
     return "\n\n".join(f"{r['title']}\n{r['href']}\n{r['body']}" for r in results)
+
+
+@function_tool
+def ask_user(question: str) -> str:
+    """Ask the human user a clarifying question and return their answer."""
+    print(question)
+    return input("> ")    

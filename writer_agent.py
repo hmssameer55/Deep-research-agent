@@ -1,8 +1,8 @@
 from agents import Agent
 from model import deepseek_model
 
-# Step 3 agent: turns the search summaries into one markdown report. No tools.
-# It only knows what main.py passes in - agents don't share memory.
+# Final agent: the manager hands off to it. A handoff passes the whole conversation
+# (question, plan, all search summaries), so it sees everything without main.py's help.
 writer_agent = Agent(
     name="Writer Agent",
     instructions=(
@@ -12,4 +12,5 @@ writer_agent = Agent(
         "Aim for 50-300 words. Only use facts from the summaries."
     ),
     model=deepseek_model,
+    handoff_description="Writes the final markdown report once all searches are done.",
 )
